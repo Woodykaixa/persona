@@ -217,13 +217,12 @@ export function parse(path: string, search = "", hash = ""): Route {
   if (module === "absent") return notFound(path, search);
   if (module) return module;
   if (p[0] === HEALTH_TRACK) {
-    if (!p[1]) return { name: "track", slug: HEALTH_TRACK };
-    const fresh = p[1] === "new" && !p[2];
+    const fresh = !p[1] || (p[1] === "new" && !p[2]);
     return fresh ? { name: "track", slug: HEALTH_TRACK, fresh: true } : { name: "track", slug: HEALTH_TRACK, sid: p[1], ...(trackAt && { at: trackAt }) };
   }
   if (p[0] === "tracks" && p[1] === "new" && !p[2]) return { name: "track-new" };
   if (p[0] === "tracks" && p[1]) {
-    const fresh = p[2] === "new" && !p[3];
+    const fresh = (p[2] === "new" && !p[3]) || (p[1] === HEALTH_TRACK && !p[2]);
     return fresh ? { name: "track", slug: p[1], fresh: true } : { name: "track", slug: p[1], sid: p[2] || undefined };
   }
   if (p[0] === "assistant") return { name: "profile" };

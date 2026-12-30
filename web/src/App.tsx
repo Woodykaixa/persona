@@ -96,7 +96,7 @@ import { openStartPage } from "./lib/start-page";
 import { conversationRoute, spacePage } from "./lib/conversation-page";
 import { useTrackTitle } from "./lib/tracks-store";
 import { homeSession } from "./lib/space-name";
-import { HEALTH_TRACK, healthModuleOff, healthReadOnly } from "./lib/health-archive";
+import { healthModuleOff, healthReadOnly } from "./lib/health-archive";
 import { connectModuleHub, moduleExtensionAt, moduleTitle, useModuleStates } from "./core/module-host";
 import { ModuleExtensionPage, ModulePage } from "./core/ModulePage";
 
@@ -960,7 +960,7 @@ function Shell({ onSignIn }: { onSignIn: () => void }) {
       // Health's existing data stays in the default panel without its module (including a core-only build), rather
       // than depending on the optional Space Conversations extension or opening an editable new-conversation home.
       const archive = healthReadOnly(route.slug);
-      main = route.sid || route.fresh || archive || route.slug === HEALTH_TRACK ? <Space key={`${route.slug}/${route.sid ?? "home"}`} slug={route.slug} sid={route.sid} fresh={route.fresh || archive} at={route.at} onToggleSidebar={toggle} /> : <SpaceExtensionEntry slug={route.slug} />;
+      main = route.sid || route.fresh || archive ? <Space key={`${route.slug}/${route.sid ?? "home"}`} slug={route.slug} sid={route.sid} fresh={route.fresh || archive} at={route.at} onToggleSidebar={toggle} /> : <SpaceExtensionEntry slug={route.slug} />;
       break;
     }
     case "track-new":

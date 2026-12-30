@@ -56,7 +56,7 @@ vi.mock("../shell/chat/Composer", () => ({ Composer: () => {
   return <div data-testid="composer" />;
 } }));
 
-import { connectModuleHub, registerModule, resetModulesForTest } from "../../core/module-host";
+import { connectModuleHub, resetModulesForTest } from "../../core/module-host";
 import { healthReadOnly, healthReadOnlyRoute } from "../../lib/health-archive";
 import { routeAt } from "../../lib/router";
 import { getState } from "../../lib/store";
@@ -146,29 +146,31 @@ describe("Health's default-panel archive", () => {
     expect(hub.calls.filter((c) => c.method !== "GET")).toEqual([]);
   });
 
-  it("keeps old routes and the All chats read entry without a module, and removes both as soon as Health is enabled", async () => {
+  it("keeps old routes and the All chats entry when Health is off, and switches to writable mode as soon as the hub advertises module.health", async () => {
     expect(healthReadOnlyRoute(["health", "c1"])).toEqual({ name: "track", slug: "health", sid: "c1" });
     expect(healthReadOnlyRoute(["tracks", "health"])).toEqual({ name: "track", slug: "health", fresh: true });
     act(() => root.render(<HealthArchiveLink />));
     await flush();
-    expect(host.querySelector('[data-testid="health-archive-entry"] a')?.getAttribute("href")).toBe("/tracks/health/new");
-    registerModule({ id: "health", title: () => "Health", description: () => "Health", load: async () => ({}) });
-    act(() => root.render(<HealthArchiveLink />));
-    await flush();
-    expect(healthReadOnlyRoute(["health"])).toBeNull();
-    expect(host.querySelector('[data-testid="health-archive-entry"]')).toBeNull();
-  });
+    const archiveLink = host.querySelector('[data-testid="health-archive-entry"]');
+    expect(archiveLink?.querySelector("a")?.getAttribute("href")).toBe("/tracks/health/new");
+    expect(archiveLink?.textContent).toContain(t("chat-chatview.view_only"));
 
-  it("unlocks the writable Health space when a live hub advertises module.health without a legacy Web Health module", async () => {
     const state = getState();
     const prev = { conn: state.conn, loaded: state.loaded, features: state.features };
     Object.assign(state, { conn: "online", loaded: true, features: ["modules", "module.health"] });
     connectModuleHub(() => getState(), () => () => {});
     try {
       expect(healthReadOnly("health")).toBe(false);
-      expect(routeAt("/health")).toEqual({ name: "track", slug: "health" });
+      expect(healthReadOnlyRoute(["health"])).toBeNull();
+      expect(routeAt("/health")).toEqual({ name: "track", slug: "health", fresh: true });
       expect(routeAt("/health/new")).toEqual({ name: "track", slug: "health", fresh: true });
       expect(routeAt("/health/c1")).toEqual({ name: "track", slug: "health", sid: "c1" });
+      expect(routeAt("/tracks/health")).toEqual({ name: "track", slug: "health", fresh: true });
+
+      act(() => root.render(<HealthArchiveLink />));
+      await flush();
+      expect(host.querySelector('[data-testid="health-archive-entry"]')).toBeNull();
+
       act(() => root.render(<Space slug="health" fresh onToggleSidebar={() => {}} />));
       await flush();
       expect(hub.composer).toBeGreaterThan(0);
