@@ -56,8 +56,10 @@ vi.mock("../shell/chat/Composer", () => ({ Composer: () => {
   return <div data-testid="composer" />;
 } }));
 
-import { registerModule, resetModulesForTest } from "../../core/module-host";
-import { healthReadOnlyRoute } from "../../lib/health-archive";
+import { connectModuleHub, registerModule, resetModulesForTest } from "../../core/module-host";
+import { healthReadOnly, healthReadOnlyRoute } from "../../lib/health-archive";
+import { routeAt } from "../../lib/router";
+import { getState } from "../../lib/store";
 import { resetTracksForTest } from "../../lib/tracks";
 import { HealthArchiveLink } from "./HealthArchiveLink";
 import { Space } from "./Space";
@@ -155,5 +157,23 @@ describe("Health's default-panel archive", () => {
     await flush();
     expect(healthReadOnlyRoute(["health"])).toBeNull();
     expect(host.querySelector('[data-testid="health-archive-entry"]')).toBeNull();
+  });
+
+  it("unlocks the writable Health space when a live hub advertises module.health without a legacy Web Health module", async () => {
+    const state = getState();
+    const prev = { conn: state.conn, loaded: state.loaded, features: state.features };
+    Object.assign(state, { conn: "online", loaded: true, features: ["modules", "module.health"] });
+    connectModuleHub(() => getState(), () => () => {});
+    try {
+      expect(healthReadOnly("health")).toBe(false);
+      expect(routeAt("/health")).toEqual({ name: "track", slug: "health" });
+      expect(routeAt("/health/new")).toEqual({ name: "track", slug: "health", fresh: true });
+      expect(routeAt("/health/c1")).toEqual({ name: "track", slug: "health", sid: "c1" });
+      act(() => root.render(<Space slug="health" fresh onToggleSidebar={() => {}} />));
+      await flush();
+      expect(hub.composer).toBeGreaterThan(0);
+    } finally {
+      Object.assign(state, prev);
+    }
   });
 });
